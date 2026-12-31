@@ -1482,3 +1482,59 @@ Expanded [README.md](./README.md) with detailed documentation covering:
 > deployed here
 
 Noted — the deployed app is available at [companysearchfilesure.vercel.app](https://companysearchfilesure.vercel.app/).
+
+> remove the separating line
+> and the words shouldn't break when the characters are getting highlighted while searching
+> center the cross in the search bar and increase the height of the drop down and search button to match with the search bar height[
+>
+> User context
+>
+> Images:
+> - `~/AppData/Local/Temp/codex-clipboard-82b325d8-2c92-4416-a393-0cf58b30adaa.png`
+
+<details><summary>2 previous messages</summary>
+
+> I’ll adjust only the layout details shown: remove the divider line, keep highlighted text inline so words don’t wrap around `<mark>` spans, center the clear cross, and make the select controls/search button the same height as the search input.
+>
+> <details><summary>Edited a file, ran a command</summary>
+>
+> - Ran `rg -n "search-row|search-input|clear-button|primary-button|select|group-row|card-details|mark|group-rows|copy-line" styles.css; Get-Content styles.css | Select-Object -First 90`
+> - Wrote `./styles.css` (+8 -8)
+> - Wrote `./styles.css` (+1 -1)
+>
+> </details>
+</details>
+
+Fixed:
+
+- Removed the horizontal separating lines.
+- Highlighted text now stays inline and words no longer break around highlighted characters.
+- Centered the search clear cross vertically.
+- Search input, dropdowns, and Search button now share the same 48px height.
+- JavaScript syntax checks pass.
+
+> highlight is creating gaps between the characters of a word
+>
+> User context
+>
+> Images:
+> - `~/AppData/Local/Temp/codex-clipboard-8c49171b-e527-40a3-850c-53f4ce760f2c.png`
+
+<details><summary>2 previous messages</summary>
+
+> The gaps come from fuzzy highlighting creating multiple adjacent `<mark>` spans, each with its own horizontal padding. I’ll merge touching highlight ranges and remove per-span padding so a highlighted word reads as one continuous word.
+>
+> <details><summary>Edited 2 files</summary>
+>
+> - Wrote `./app.js` (+7 -1)
+> - Wrote `./styles.css` (+1 -1)
+>
+> </details>
+</details>
+
+Fixed the highlight gaps.
+
+- Adjacent highlight ranges are now merged.
+- Removed per-character horizontal padding from highlights.
+- Highlighted words should now appear continuous without spacing between characters.
+- JavaScript syntax checks pass.

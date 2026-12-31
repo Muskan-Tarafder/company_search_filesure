@@ -17,7 +17,13 @@ function renderOptions() {
 function formatCapital(value) { return `₹${Number(value).toLocaleString("en-IN")}`; }
 function esc(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char])); }
 function highlight(value, query, className = "match-highlight") {
-  const source = String(value || ""), ranges = highlightRanges(source, query).sort((a, b) => a[0] - b[0]);
+  const source = String(value || "");
+  const ranges = [];
+  for (const [start, end] of highlightRanges(source, query).sort((a, b) => a[0] - b[0])) {
+    const previous = ranges[ranges.length - 1];
+    if (previous && start <= previous[1]) previous[1] = Math.max(previous[1], end);
+    else ranges.push([start, end]);
+  }
   let output = "", cursor = 0;
   for (const [start, end] of ranges) {
     if (start < cursor) continue;
