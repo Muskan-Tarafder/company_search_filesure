@@ -1,0 +1,97 @@
+import { parseCSV } from "./modules/csv.js";
+import { groupResults, highlightRanges, parseSearchQuery, searchRows, suggestCorrections } from "./modules/search.js";
+
+const state = { rows: [], query: "", stateFilter: "", statusFilter: "", visibleCount: 25 };
+const copyPayloads = new Map();
+const $ = (selector) => document.querySelector(selector);
+const queryInput = $("#query");
+
+function renderOptions() {
+  const fill = (selector, key, label) => {
+    const values = [...new Set(state.rows.map((row) => row[key]))].sort();
+    $(selector).innerHTML = `<option value="">${label}</option>${values.map((value) => `<option value="${value}">${value}</option>`).join("")}`;
+  };
+  fill("#state-filter", "state", "All states");
+  fill("#status-filter", "status", "All statuses");
+}
+
+function formatCapital(value) { return `₹${Number(value).toLocaleString("en-IN")}`; }
+function esc(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char])); }
+function highlight(value, query, className = "match-highlight") {
+  const source = String(value || "");
+  const ranges = highlightRanges(source, query).sort((a, b) => a[0] - b[0]);
+  let output = "", cursor = 0;
+  for (const [start, end] of ranges) {
+    if (start < cursor) continue;
+    output += esc(source.slice(cursor, start)) + `<mark class="${className}">${esc(source.slice(start, end))}</mark>`;
+    cursor = end;
+  }
+  return output + esc(source.slice(cursor));
+}
+
+function render() {
+  const query = state.query.trim();
+  const parsed = parseSearchQuery(query, [...new Set(state.rows.map((row) => row.state))], [...new Set(state.rows.map((row) => row.status))]);
+  const filters = { state: state.stateFilter || parsed.state, status: state.statusFilter || parsed.status, year: parsed.year };
+  const results = searchRows(state.rows, parsed.textQuery, filters);
+  const groups = groupResults(results);
+  const total = results.length;
+  const hasFilters = Boolean(filters.state || filters.status || filters.year);
+  $("#result-summary").textContent = query ? `${total} ${total === 1 ? "result" : "results"}${hasFilters ? " with current filters" : ""}` : hasFilters ? `${total} ${total === 1 ? "company" : "companies"} with current filters` : `${state.rows.length} companies in the register`;
+  if (!total) {
+    const suggestions = suggestCorrections(state.rows, parsed.textQuery || query, filters);
+    const suggestionButtons = suggestions.map(({ row }) => `<button class="suggestion" data-suggestion="${esc(row.name)}">${esc(row.name)}</button>`).join("");
+    $("#results").innerHTML = `<div class="empty"><h2>No companies found</h2><p>Try a shorter part of the name, check the spelling, or search using the company number. You can also clear a filter and try again.</p>${suggestionButtons ? `<p class="suggestion-label">Possible spelling suggestions</p><div class="empty-suggestions">${suggestionButtons}</div>` : ""}<div class="empty-suggestions"><button class="suggestion" data-suggestion="">Show all companies</button><button class="suggestion" data-suggestion="private limited">Try “private limited”</button></div></div>`;
+    return;
+  }
+  copyPayloads.clear();
+  const renderGroup = (group, index) => {
+    const copyId = String(index);
+    copyPayloads.set(copyId, `${group.name}\n${group.items.map(({ row }) => [row.company_number, row.old_name ? `Former name: ${row.old_name}` : "", `State: ${row.state}`, `Status: ${row.status}`, `Incorporated: ${row.incorporated}`, `Paid-up capital: ${formatCapital(row.paid_up_capital_inr)}`].filter(Boolean).join(" | ")).join("\n")}`);
+    return `<article class="company-card grouped-card"><div class="group-heading"><div><h2 class="company-name">${highlight(group.name, parsed.textQuery)}</h2><p class="group-count">${group.items.length} registered ${group.items.length === 1 ? "company" : "companies"} with this name</p></div><button class="copy-button" type="button" data-copy-id="${copyId}">Copy details</button></div><div class="group-rows">${group.items.map(({ row }) => `<div class="group-row"><div class="group-row-main"><p class="company-number">${highlight(row.company_number, parsed.textQuery)}</p><span class="status" data-status="${esc(row.status)}">${esc(row.status)}</span></div>${row.old_name ? `<p class="former-name"><strong>Former name:</strong> ${highlight(row.old_name, parsed.textQuery)}</p>` : ""}<div class="card-details"><div class="detail"><span class="detail-label">State</span><span class="detail-value">${highlight(row.state, parsed.stateTerm, "filter-highlight")}</span></div><div class="detail"><span class="detail-label">Incorporated</span><span class="detail-value">${highlight(row.incorporated, parsed.year, "filter-highlight")}</span></div><div class="detail"><span class="detail-label">Paid-up capital</span><span class="detail-value">${formatCapital(row.paid_up_capital_inr)}</span></div></div></div>`).join("")}</div></article>`;
+  };
+  const exactGroups = groups.filter((group) => group.items.some((item) => item.matchType !== "Possible spelling match"));
+  const possibleGroups = groups.filter((group) => group.items.every((item) => item.matchType === "Possible spelling match"));
+  const visibleGroups = [...exactGroups, ...possibleGroups].slice(0, state.visibleCount);
+  const visibleExact = visibleGroups.filter((group) => exactGroups.includes(group));
+  const visiblePossible = visibleGroups.filter((group) => possibleGroups.includes(group));
+  const exactStart = 0;
+  const exactCards = visibleExact.map((group, index) => renderGroup(group, exactStart + index)).join("");
+  const possibleCards = visiblePossible.map((group, index) => renderGroup(group, exactGroups.length + index)).join("");
+  $("#results").innerHTML = `${visibleExact.length ? `<div class="result-section"><h2 class="result-section-title">Matching companies</h2>${exactCards}</div>` : ""}${visiblePossible.length ? `<div class="result-section possible-section"><h2 class="result-section-title">Related to your search</h2>${possibleCards}</div>` : ""}${visibleGroups.length < groups.length ? `<button class="show-more-button" type="button" data-show-more>Show more</button>` : ""}`;
+}
+
+async function init() {
+  try {
+    const response = await fetch("data/companies.csv");
+    if (!response.ok) throw new Error(`CSV request failed (${response.status})`);
+    state.rows = parseCSV(await response.text());
+    renderOptions(); render();
+  } catch (error) {
+    $("#result-summary").textContent = "Could not load the register";
+    $("#results").innerHTML = `<div class="empty"><h2>Register unavailable</h2><p>Start the page through a local web server so it can read <code>data/companies.csv</code>.</p></div>`;
+    console.error(error);
+  }
+}
+
+function runSearch() { state.query = queryInput.value; state.visibleCount = 25; render(); }
+$("#search-button").addEventListener("click", runSearch);
+queryInput.addEventListener("input", runSearch);
+queryInput.addEventListener("keydown", (event) => { if (event.key === "Enter") runSearch(); });
+$("#state-filter").addEventListener("change", (event) => { state.stateFilter = event.target.value; state.visibleCount = 25; render(); });
+$("#status-filter").addEventListener("change", (event) => { state.statusFilter = event.target.value; state.visibleCount = 25; render(); });
+$("#reset-filters").addEventListener("click", () => { state.stateFilter = ""; state.statusFilter = ""; state.visibleCount = 25; $("#state-filter").value = ""; $("#status-filter").value = ""; render(); });
+$("#results").addEventListener("click", async (event) => {
+  const suggestion = event.target.closest("[data-suggestion]");
+  if (suggestion) { queryInput.value = suggestion.dataset.suggestion; runSearch(); return; }
+  const showMore = event.target.closest("[data-show-more]");
+  if (showMore) { state.visibleCount += 25; render(); return; }
+  const copyButton = event.target.closest("[data-copy-id]");
+  if (copyButton) {
+    await navigator.clipboard.writeText(copyPayloads.get(copyButton.dataset.copyId) || "");
+    const original = copyButton.textContent;
+    copyButton.textContent = "Copied";
+    setTimeout(() => { copyButton.textContent = original; }, 1200);
+  }
+});
+init();
