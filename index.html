@@ -9,13 +9,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/shoelace.js"></script>
   </head>
   <body>
     <main class="shell">
       <header class="hero">
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Company register</div>
         <h1>Find a company</h1>
-        <p class="hero-copy">Search by company name, former name, or company number. We’ll keep close matches in view when a query is misspelled.</p>
       </header>
 
       <section class="search-card" aria-label="Company search">
@@ -24,8 +23,15 @@
           <div class="search-input-wrap">
             <span class="search-icon" aria-hidden="true">⌕</span>
             <input id="query" type="search" autocomplete="off" placeholder="e.g. a company name or U26441UP..." />
+            <button id="clear-query" class="clear-button" type="button" aria-label="Clear search" hidden>×</button>
           </div>
           <button id="search-button" class="primary-button" type="button">Search</button>
+          <label class="filter-field inline-filter">State
+            <select id="state-filter"><option value="">All states</option></select>
+          </label>
+          <label class="filter-field inline-filter">Status
+            <select id="status-filter"><option value="">All statuses</option></select>
+          </label>
         </div>
         <div class="search-hints"><span>Try a company name</span><span>•</span><span>former name</span><span>•</span><span>or 21-character company number</span></div>
       </section>
@@ -37,14 +43,6 @@
             <p id="result-summary" class="result-summary">Loading register…</p>
           </div>
           <button id="reset-filters" class="text-button" type="button">Reset filters</button>
-        </div>
-        <div class="filters">
-          <label class="filter-field">State
-            <select id="state-filter"><option value="">All states</option></select>
-          </label>
-          <label class="filter-field">Status
-            <select id="status-filter"><option value="">All statuses</option></select>
-          </label>
         </div>
       </section>
 

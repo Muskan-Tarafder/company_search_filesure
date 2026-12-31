@@ -22,17 +22,18 @@ h1 { margin: 15px 0 10px; font: 700 clamp(42px, 6vw, 66px)/.98 "Space Grotesk", 
 .hero-copy { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
 .search-card { padding: 24px; border: 1px solid #d3e9df; border-radius: 18px; background: var(--mint); box-shadow: 0 12px 30px rgba(24, 76, 61, .07); }
 .search-label { display: block; margin-bottom: 10px; font-weight: 700; font-size: 14px; }
-.search-row { display: flex; gap: 12px; }
+.search-row { display: flex; align-items: end; gap: 10px; }
 .search-input-wrap { position: relative; flex: 1; }
 input, select { border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; }
 input { width: 100%; padding: 15px 44px 15px 44px; font-size: 16px; outline: none; }
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
-mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #f8df78; }
-mark.filter-highlight { background: #fff1b8; }
+mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #fff4cf; }
+mark.filter-highlight { background: #fff9e6; }
 input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(12,118,91,.13); }
 .search-icon { position: absolute; top: 8px; left: 15px; font-size: 27px; color: var(--green); transform: rotate(-18deg); }
 .clear-button { position: absolute; right: 10px; top: 8px; border: 0; background: transparent; color: var(--muted); font-size: 25px; cursor: pointer; }
-.primary-button { border: 0; border-radius: 10px; padding: 0 28px; color: #fff; background: var(--green-dark); font: 700 15px "DM Sans", sans-serif; cursor: pointer; }
+.clear-button:hover { color: var(--ink); }
+.primary-button { flex: 0 0 auto; min-width: 136px; min-height: 48px; border: 0; border-radius: 10px; padding: 0 28px; color: #fff; background: var(--green-dark); font: 700 15px "DM Sans", sans-serif; cursor: pointer; }
 .primary-button:hover { background: #063f30; }
 .search-hints { display: flex; gap: 8px; margin-top: 12px; color: #53766d; font-size: 12px; }
 .toolbar { margin: 34px 0 17px; }
@@ -42,18 +43,27 @@ input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rg
 .text-button { border: 0; background: none; color: var(--green); font: 600 13px inherit; cursor: pointer; }
 .filters { display: flex; gap: 12px; margin-top: 18px; }
 .filter-field { display: grid; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 600; }
-select { min-width: 190px; padding: 11px 34px 11px 12px; }
+select { min-width: 160px; padding: 11px 34px 11px 12px; }
+.inline-filter { flex: 0 0 auto; }
 .results { display: grid; gap: 12px; }
 .company-card { padding: 21px 23px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
 .result-section { display: grid; gap: 12px; }
 .possible-section { margin-top: 28px; }
 .result-section-title { margin: 0 0 2px; font: 600 17px "Space Grotesk", sans-serif; }
-.group-heading { display: flex; justify-content: space-between; gap: 20px; }
-.copy-button { align-self: start; border: 1px solid #c8d8d0; border-radius: 7px; padding: 6px 9px; background: #f7fbf8; color: var(--green-dark); font: 600 11px inherit; cursor: pointer; white-space: nowrap; }
-.copy-button:hover { background: var(--mint); }
+.group-heading { display: flex; justify-content: space-between; gap: 20px; padding: 11px 13px; border-radius: 8px; background: #e7f5ef; }
+.copy-target { display: inline-block; }
+.copy-line { display: flex; align-items: center; gap: 8px; }
+.copy-line sl-copy-button { flex: 0 0 auto; --sl-color-primary-600: var(--green-dark); --sl-color-primary-700: #063f30; }
+.copy-line sl-copy-button::part(button) { width: 24px; height: 24px; padding: 3px; border: 0; background: transparent; color: var(--green-dark); }
+.copy-line sl-copy-button::part(copy-icon), .copy-line sl-copy-button::part(success-icon) { width: 13px; height: 13px; }
+.copy-line sl-copy-button::part(tooltip__body), .copy-line sl-copy-button::part(tooltip__base__popup), .copy-line sl-copy-button::part(tooltip__base__arrow) { display: none !important; }
+.company-name { display: inline; }
 .group-count { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
 .group-rows { margin-top: 18px; border-top: 1px solid #edf1ef; }
 .group-row { padding: 16px 0 3px; border-bottom: 2px solid #9fb8ad; }
+.grouped-card-multiple .group-row { padding-left: 18px; }
+.grouped-card-multiple .group-row .former-name, .grouped-card-multiple .group-row .card-details { margin-left: 24px; }
+.grouped-card-multiple .group-row .card-details { padding-left: 12px; border-left: 2px solid #d3e7df; }
 .group-row:last-child { border-bottom: 0; }
 .group-row-main { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .group-row .company-number { margin: 0; }
@@ -83,13 +93,14 @@ select { min-width: 190px; padding: 11px 34px 11px 12px; }
 .footer-mark { color: var(--green); font-size: 16px; }
 @media (max-width: 620px) {
   .shell { width: min(100% - 28px, 520px); padding-top: 35px; }
+  .search-card { margin-left: 8px; margin-right: 8px; }
   .hero-copy { font-size: 15px; }
   .search-card { padding: 18px; }
-  .search-row { display: grid; }
+  .search-row { display: grid; align-items: stretch; }
   .primary-button { min-height: 48px; }
   .search-hints { flex-wrap: wrap; }
   .toolbar-heading { align-items: start; }
-  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .inline-filter { display: grid; grid-template-columns: 1fr; }
   select { min-width: 0; width: 100%; }
   .company-card { padding: 18px; }
   .card-top { display: block; }
