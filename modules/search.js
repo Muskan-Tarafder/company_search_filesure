@@ -8,6 +8,10 @@ export function normalize(value) {
     .replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]/g, "");
 }
 
+export function hasInvalidSearchCharacters(value) {
+  return /[^a-zA-Z0-9\s]/.test(String(value || ""));
+}
+
 function tokens(value) {
   return String(value || "").toLowerCase().normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
@@ -86,7 +90,7 @@ export function parseSearchQuery(query, states = [], statuses = []) {
   if (yearIndex >= 0) consumed.add(yearIndex);
   const remaining = [];
   words.forEach((word, index) => { if (!consumed.has(index)) remaining.push(word); });
-  return { textQuery: remaining.join(" "), state: stateMatch?.value || "", stateTerm: stateMatch ? words.slice(stateMatch.start, stateMatch.start + stateMatch.length).join(" ") : "", status: statusMatch?.value || "", year: yearIndex >= 0 ? lower[yearIndex] : "" };
+  return { textQuery: remaining.join(" "), state: stateMatch?.value || "", stateTerm: stateMatch ? words.slice(stateMatch.start, stateMatch.start + stateMatch.length).join(" ") : "", status: statusMatch?.value || "", year: yearIndex >= 0 ? lower[yearIndex] : "", invalid: hasInvalidSearchCharacters(query) };
 }
 
 export function getMatchType(row, query) {
@@ -105,6 +109,7 @@ export function getMatchType(row, query) {
 }
 
 export function searchRows(rows, query, filters = {}) {
+  if (hasInvalidSearchCharacters(query)) return [];
   return rows.filter((row) => (!filters.state || row.state === filters.state) && (!filters.status || row.status === filters.status) && (!filters.year || row.incorporated.startsWith(String(filters.year))))
     .map((row) => ({ row, score: scoreRow(row, query), matchType: getMatchType(row, query) }))
     .filter((item) => !query.trim() || item.score >= 300)
